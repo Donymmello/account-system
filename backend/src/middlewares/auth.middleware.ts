@@ -1,56 +1,47 @@
-import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { NextFunction, Request, Response } from "express";
 
-// Interface para tipar os dados decodificados do token
-interface TokenPayload {
-  id: string;
-  email: string;
-}
+import { AppError } from "../utils/AppError";
+import { verifyToken } from "../utils/jwt";
 
-// Estendendo a interface Request do Express para incluir o user
-export interface CustomRequest extends Request {
-  user?: TokenPayload;
-}
-
+/**
+ * Verifica o JWT e identifica o utilizador autenticado.
+ * Popula req.auth a partir do token assinado — nunca a partir de dados
+ * enviados livremente pelo cliente. Pode ser um token de organização
+ * (organizacaoId + perfilId) ou de escritório (só escritorioId).
+ */
 export function authMiddleware(
-  req: CustomRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): void {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    res.status(401).json({ error: 'Token não fornecido' });
-    return;
+    throw new AppError("Token não fornecido.", 401);
   }
 
-  // O formato padrão do header é "Bearer TOKEN_AQUI"
-  const parts = authHeader.split(' ');
+  const [scheme, token] = authHeader.split(" ");
 
-  if (parts.length !== 2) {
-    res.status(401).json({ error: 'Erro no formato do token' });
-    return;
+  if (!/^Bearer$/i.test(scheme) || !token) {
+    throw new AppError("Token mal formatado.", 401);
   }
 
-  const [scheme, token] = parts;
+  const payload = verifyToken(token);
 
-  if (!/^Bearer$/i.test(scheme)) {
-    res.status(401).json({ error: 'Token mal formatado' });
-    return;
+  if (payload.tipo === "ORGANIZACAO") {
+    req.auth = {
+      tipo: "ORGANIZACAO",
+      usuarioId: payload.sub,
+      organizacaoId: payload.organizacaoId,
+      perfilId: payload.perfilId,
+    };
+  } else {
+    req.auth = {
+      tipo: "ESCRITORIO",
+      usuarioId: payload.sub,
+      escritorioId: payload.escritorioId,
+    };
   }
 
-  try {
-    const secret = process.env.JWT_SECRET || 'segredo_padrao';
-    
-    // Verifica e decodifica o token
-    const decoded = jwt.verify(token, secret) as TokenPayload;
-
-    // Adiciona as informações do usuário ao objeto request
-    req.user = decoded;
-
-    return next();
-  } catch (err) {
-    res.status(401).json({ error: 'Token inválido ou expirado' });
-    return;
-  }
+  next();
 }

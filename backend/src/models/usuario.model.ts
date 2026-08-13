@@ -21,7 +21,15 @@ export class Usuario extends BaseModel<
 
   declare ativo: CreationOptional<boolean>;
 
-  declare perfilId: number;
+  // Um Usuario pertence exatamente a uma Organizacao (utilizador comum)
+  // OU a um Escritorio (pessoal de um escritório de contabilidade que
+  // gere várias empresas-cliente), nunca aos dois nem a nenhum — ver o
+  // validador "vinculoUnico" nas opções do model, abaixo.
+  declare perfilId: CreationOptional<number | null>;
+
+  declare organizacaoId: CreationOptional<number | null>;
+
+  declare escritorioId: CreationOptional<number | null>;
 }
 
 Usuario.init(
@@ -60,8 +68,20 @@ Usuario.init(
 
     perfilId: {
       type: DataTypes.INTEGER.UNSIGNED,
-      allowNull: false,
+      allowNull: true,
       field: "perfil_id",
+    },
+
+    organizacaoId: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+      field: "organizacao_id",
+    },
+
+    escritorioId: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+      field: "escritorio_id",
     },
   },
   {
@@ -80,6 +100,23 @@ Usuario.init(
         attributes: {
           include: ["senhaHash"],
         },
+      },
+    },
+
+    validate: {
+      vinculoUnico(this: Usuario) {
+        const temOrganizacao = this.organizacaoId !== null && this.organizacaoId !== undefined;
+        const temEscritorio = this.escritorioId !== null && this.escritorioId !== undefined;
+
+        if (temOrganizacao === temEscritorio) {
+          throw new Error(
+            "Usuário deve pertencer exatamente a uma organização ou a um escritório, nunca ambos ou nenhum."
+          );
+        }
+
+        if (temOrganizacao && (this.perfilId === null || this.perfilId === undefined)) {
+          throw new Error("Usuário de organização precisa de um perfilId.");
+        }
       },
     },
   }

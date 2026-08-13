@@ -1,4 +1,4 @@
-import { Sequelize } from "sequelize";
+import { Dialect, Sequelize } from "sequelize";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -10,7 +10,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
-    dialect: "mysql",
+    dialect: (process.env.DB_DIALECT as Dialect) || "postgres",
 
     logging:
       process.env.NODE_ENV === "development"

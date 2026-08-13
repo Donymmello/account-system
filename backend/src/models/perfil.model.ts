@@ -15,6 +15,8 @@ export class Perfil extends BaseModel<
   declare nome: string;
 
   declare descricao: string | null;
+
+  declare organizacaoId: number;
 }
 
 Perfil.init(
@@ -28,17 +30,29 @@ Perfil.init(
     nome: {
       type: DataTypes.STRING(100),
       allowNull: false,
-      unique: true,
     },
 
     descricao: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
+
+    organizacaoId: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      field: "organizacao_id",
+    },
   },
   {
     sequelize,
 
     tableName: "perfis",
+
+    indexes: [
+      {
+        unique: true,
+        fields: ["organizacao_id", "nome"],
+      },
+    ],
   }
 );
