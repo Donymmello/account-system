@@ -1,9 +1,11 @@
+import { ContaBancaria } from "./contaBancaria.model";
 import { ContaContabil } from "./contaContabil.model";
 import { Escritorio } from "./escritorio.model";
 import { ExercicioFiscal } from "./exercicioFiscal.model";
 import { LancamentoContabil } from "./lancamentoContabil.model";
 import { LinhaLancamento } from "./linhaLancamento.model";
 import { LogAuditoria } from "./logAuditoria.model";
+import { MovimentoBancario } from "./movimentoBancario.model";
 import { Organizacao } from "./organizacao.model";
 import { PeriodoContabil } from "./periodoContabil.model";
 import { Perfil } from "./perfil.model";
@@ -216,13 +218,88 @@ Terceiro.belongsTo(Organizacao, {
   as: "organizacao",
 });
 
+// Contas bancárias, extrato importado e reconciliação
+Organizacao.hasMany(ContaBancaria, {
+  foreignKey: "organizacao_id",
+
+  as: "contasBancarias",
+});
+
+ContaBancaria.belongsTo(Organizacao, {
+  foreignKey: "organizacao_id",
+
+  as: "organizacao",
+});
+
+ContaContabil.hasMany(ContaBancaria, {
+  foreignKey: "conta_contabil_id",
+
+  as: "contasBancarias",
+});
+
+ContaBancaria.belongsTo(ContaContabil, {
+  foreignKey: "conta_contabil_id",
+
+  as: "contaContabil",
+});
+
+ContaBancaria.hasMany(MovimentoBancario, {
+  foreignKey: "conta_bancaria_id",
+
+  as: "movimentos",
+});
+
+MovimentoBancario.belongsTo(ContaBancaria, {
+  foreignKey: "conta_bancaria_id",
+
+  as: "contaBancaria",
+});
+
+Organizacao.hasMany(MovimentoBancario, {
+  foreignKey: "organizacao_id",
+
+  as: "movimentosBancarios",
+});
+
+MovimentoBancario.belongsTo(Organizacao, {
+  foreignKey: "organizacao_id",
+
+  as: "organizacao",
+});
+
+Terceiro.hasMany(MovimentoBancario, {
+  foreignKey: "terceiro_id",
+
+  as: "movimentosBancarios",
+});
+
+MovimentoBancario.belongsTo(Terceiro, {
+  foreignKey: "terceiro_id",
+
+  as: "terceiro",
+});
+
+LancamentoContabil.hasOne(MovimentoBancario, {
+  foreignKey: "lancamento_contabil_id",
+
+  as: "movimentoBancario",
+});
+
+MovimentoBancario.belongsTo(LancamentoContabil, {
+  foreignKey: "lancamento_contabil_id",
+
+  as: "lancamento",
+});
+
 export {
+  ContaBancaria,
   ContaContabil,
   Escritorio,
   ExercicioFiscal,
   LancamentoContabil,
   LinhaLancamento,
   LogAuditoria,
+  MovimentoBancario,
   Organizacao,
   Perfil,
   PeriodoContabil,

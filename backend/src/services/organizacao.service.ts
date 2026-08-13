@@ -2,6 +2,7 @@ import { Transaction } from "sequelize";
 
 import { Organizacao } from "../models";
 import { AppError } from "../utils/AppError";
+import { EditarOrganizacaoInput } from "../validations/organizacao.validation";
 
 interface CriarOrganizacaoInput {
   nome: string;
@@ -30,4 +31,34 @@ export async function criarOrganizacao(
     },
     { transaction }
   );
+}
+
+export async function obterOrganizacaoAtual(
+  organizacaoId: number
+): Promise<Organizacao> {
+  const organizacao = await Organizacao.findByPk(organizacaoId);
+
+  if (!organizacao) {
+    throw new AppError("Organização não encontrada.", 404);
+  }
+
+  return organizacao;
+}
+
+/**
+ * `identificador` é imutável — usado como chave estável fora da base de
+ * dados (ex.: URLs, integrações futuras); permitir alterá-lo abriria a
+ * porta a referências quebradas silenciosamente noutro lado.
+ */
+export async function editarOrganizacao(
+  organizacaoId: number,
+  input: EditarOrganizacaoInput
+): Promise<Organizacao> {
+  const organizacao = await obterOrganizacaoAtual(organizacaoId);
+
+  organizacao.set({ nome: input.nome ?? organizacao.nome });
+
+  await organizacao.save();
+
+  return organizacao;
 }

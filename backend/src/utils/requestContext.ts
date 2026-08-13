@@ -30,6 +30,16 @@ export function escritorioIdDoRequest(req: Request): number {
   return req.auth.escritorioId;
 }
 
+/** id do Usuario autenticado (organização ou escritório) — presente nos
+ * dois tipos de token. */
+export function usuarioIdDoRequest(req: Request): number {
+  if (!req.auth) {
+    throw new AppError("Utilizador não autenticado.", 401);
+  }
+
+  return req.auth.usuarioId;
+}
+
 export function contextoAuditoriaDoRequest(req: Request): ContextoAuditoria {
   if (!req.auth) {
     throw new AppError("Utilizador não autenticado.", 401);
